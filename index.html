@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Для тебя ❤️</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(circle at center, #140814 0%, #050208 100%);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+    /* Консоль сборки кода вверху */
+    #code-log {
+      position: absolute;
+      top: 25px;
+      left: 20px;
+      right: 20px;
+      z-index: 2;
+      font-size: 13px;
+      color: #ff6b9d;
+      text-shadow: 0 0 8px rgba(255, 107, 157, 0.7);
+      line-height: 1.5;
+      pointer-events: none;
+    }
+    /* Блок с текстом внизу */
+    #message-box {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      padding: 0 25px 55px 25px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 1.8s ease-out;
+      pointer-events: none;
+    }
+    #message-box.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 15px #ff2a6d, 0 0 30px #ff2a6d;
+      margin-bottom: 10px;
+    }
+    p {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 17px;
+      color: #ffd1df;
+      line-height: 1.4;
+      text-shadow: 0 0 10px rgba(255, 42, 109, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="code-log"></div>
+  <canvas id="scene"></canvas>
+
+  <div id="message-box">
+    <h1>Я тебя люблю, солнце ❤️</h1>
+    <p>Не обижайся на меня, пожалуйста.<br>Ты — моё главное новогоднее чудо ✨</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const codeLog = document.getElementById('code-log');
+    const messageBox = document.getElementById('message-box');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 1. Эффект печатающегося кода
+    const codeLines = [
+      "> Инициализация новогоднего чуда...",
+      "> Поиск самой красивой девушки: НАЙДЕНА ❤️",
+      "> Загрузка теплоты и нежности [100%]",
+      "> Компиляция сердца..."
+    ];
+    let lineIdx = 0;
+    let charIdx = 0;
+
+    function typeCode() {
+      if (lineIdx < codeLines.length) {
+        if (charIdx < codeLines[lineIdx].length) {
+          codeLog.innerHTML += codeLines[lineIdx].charAt(charIdx);
+          charIdx++;
+          setTimeout(typeCode, 35);
+        } else {
+          codeLog.innerHTML += "<br>";
+          lineIdx++;
+          charIdx = 0;
+          setTimeout(typeCode, 250);
+        }
+      } else {
+        // Когда код допечатался — начинаем собирать сердце
+        heartActive = true;
+      }
+    }
+    setTimeout(typeCode, 400);
+
+    // 2. Снежинки
+    const snowflakes = [];
+    for (let i = 0; i < 90; i++) {
+      snowflakes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.5 + 1,
+        speedY: Math.random() * 1.2 + 0.4,
+        speedX: Math.random() * 0.6 - 0.3,
+        alpha: Math.random() * 0.7 + 0.3
+      });
+    }
+
+    // 3. Частицы сердца (из символов кода: 0, 1, *, ♥)
+    const heartParticles = [];
+    const symbols = ['0', '1', '♥', '*', '+'];
+    const totalPoints = 220;
+    const scale = Math.min(width, height) / 36;
+
+    for (let i = 0; i < totalPoints; i++) {
+      const t = (Math.PI * 2 * i) / totalPoints;
+      // Математическая формула сердца
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+      heartParticles.push({
+        // Старт из случайных точек экрана
+        x: Math.random() * width,
+        y: Math.random() * height,
+        // Финальная точка на контуре сердца
+        tx: width / 2 + hx * scale,
+        ty: height / 2 - 40 + hy * scale,
+        char: symbols[Math.floor(Math.random() * symbols.length)],
+        color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? '#ff2a6d' : '#ff759f'),
+        size: Math.random() * 6 + 11,
+        assembled: false
+      });
+    }
+
+    let heartActive = false;
+    let assembledCount = 0;
+    let textShown = false;
+    let pulse = 0;
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      // Рисуем снег
+      snowflakes.forEach(s => {
+        s.y += s.speedY;
+        s.x += s.speedX;
+        if (s.y > height) {
+          s.y = -5;
+          s.x = Math.random() * width;
+        }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fill();
+      });
+
+      // Рисуем и собираем сердце из кода
+      if (heartActive) {
+        pulse += 0.05;
+        const beat = 1 + Math.sin(pulse) * 0.04; // Легкое биение сердца
+
+        let currentAssembled = 0;
+
+        heartParticles.forEach(p => {
+          // Плавное притяжение к контуру сердца
+          p.x += (p.tx - p.x) * 0.045;
+          p.y += (p.ty - p.y) * 0.045;
+
+          const dist = Math.hypot(p.tx - p.x, p.ty - p.y);
+          if (dist < 4) currentAssembled++;
+
+          // Позиция с учетом пульсации от центра сердца
+          const cx = width / 2;
+          const cy = height / 2 - 40;
+          const drawX = cx + (p.x - cx) * beat;
+          const drawY = cy + (p.y - cy) * beat;
+
+          ctx.font = `bold ${p.size}px monospace`;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = '#ff2a6d';
+          ctx.shadowBlur = 10;
+          ctx.fillText(p.char, drawX, drawY);
+          ctx.shadowBlur = 0;
+        });
+
+        // Когда почти все частицы встали на место — выезжает текст
+        if (currentAssembled > totalPoints * 0.85 && !textShown) {
+          textShown = true;
+          setTimeout(() => {
+            messageBox.classList.add('show');
+          }, 400);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
